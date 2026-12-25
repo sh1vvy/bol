@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
   override fun onNewIntent(intent: android.content.Intent) {
     super.onNewIntent(intent)
     if (BuildConfig.DEBUG && intent.hasExtra("skipToEnd")) (application as TarangApp).air.skipToEnd()
+    if (BuildConfig.DEBUG && intent.hasExtra("replayCall")) (application as TarangApp).air.replayCall()
   }
 
   // Holding a controller is what binds AirService, which then stays up on its own while music plays.

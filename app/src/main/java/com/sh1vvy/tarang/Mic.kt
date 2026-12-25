@@ -11,7 +11,15 @@ import java.nio.ByteOrder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-class Recording(val wav: ByteArray, val seconds: Double)
+class Recording(val wav: ByteArray, val seconds: Double) {
+  /** The loudest moment, 0 to 1. Near nothing means the microphone gave silence. */
+  val peak: Double by lazy {
+    val samples = ByteBuffer.wrap(wav, 44, wav.size - 44).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
+    var top = 0
+    while (samples.hasRemaining()) top = maxOf(top, kotlin.math.abs(samples.get().toInt()))
+    top / 32768.0
+  }
+}
 
 /** A listener's call: 16 kHz mono WAV, the shape Saaras hears best, up to its 30-second limit. */
 object Mic {

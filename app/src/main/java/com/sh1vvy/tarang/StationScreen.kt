@@ -102,8 +102,11 @@ private fun Words(air: Air) {
       val size = if (text.length > 120) 25.sp else 32.sp
       Text(text, color = Ink, fontFamily = Bricolage, fontWeight = FontWeight.Medium, fontSize = size, lineHeight = size * 1.3f)
     } else if (air.track?.artwork != null) {
-      AsyncImage(air.track.artwork, null, contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).clip(RoundedCornerShape(22.dp)))
+      BoxWithConstraints(Modifier.fillMaxSize().padding(vertical = 20.dp), Alignment.Center) {
+        // With the keyboard up there's no room for a cover worth seeing.
+        if (maxHeight > 120.dp) AsyncImage(air.track.artwork, null, contentScale = ContentScale.Crop,
+          modifier = Modifier.aspectRatio(1f).clip(RoundedCornerShape(22.dp)))
+      }
     }
   }
 }

@@ -121,13 +121,28 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
         music.volume = 0f
         val call = try { Mic.record { lineOpen } } finally { lineOpen = false; music.volume = 1f }
         if (call.seconds < .6) { _state.update { it.copy(phase = before) }; return@attempt }
-        _state.update { it.copy(phase = Phase.THINKING) }
-        val heard = sarvam.listen(call.wav, call.seconds)
-        if (heard.text.isBlank()) throw java.io.IOException("Didn't catch that. Hold the button and speak.")
-        Hosts.of(heard.language)?.let(::speakIn)
-        produce(heard.text)
+        if (BuildConfig.DEBUG) withContext(Dispatchers.IO) { lastCall.writeBytes(call.wav) }
+        answer(call)
       }
     }
+  }
+
+  private suspend fun answer(call: Recording) {
+    _state.update { it.copy(phase = Phase.THINKING, asked = null) }
+    val heard = sarvam.listen(call.wav, call.seconds)
+    (context as TarangApp).note("call: %.1fs, peak %.3f, heard %s: %s".format(call.seconds, call.peak, heard.language, heard.text))
+    if (heard.text.isBlank()) throw java.io.IOException("Didn't catch that. Hold the button and speak.")
+    Hosts.of(heard.language)?.let(::speakIn)
+    produce(heard.text)
+  }
+
+  /** Debug builds keep the latest call here, so one that went wrong can be sent again. */
+  private val lastCall get() = File(context.cacheDir, "call.wav")
+
+  fun replayCall() {
+    val wav = lastCall.readBytes()
+    tuning?.cancel()
+    tuning = scope.launch { attempt(Phase.OFF) { answer(Recording(wav, (wav.size - 44) / 32_000.0)) } }
   }
 
   fun hangUp() { lineOpen = false }
