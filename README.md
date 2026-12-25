@@ -1,17 +1,18 @@
-# Bol
+# Farmaish
 
-A music player that tells you what the song is saying. Tap a line you don't understand and the music dips while a voice
-tells you what it means, in your language, with the feeling of that line.
+Send someone a song, the way radio used to. Pick a song and say what you feel, and a voice performs your dedication in their
+language. Then the full song plays, untouched.
 
-"Bol" means both "lyrics" and "speak". Built for the Sarvam Year-End Hackathon (Beta Testers track), December 2026.
+A "farmaish" is a request, as in the songs people once asked radio stations to play for someone they loved. It's a working
+title. Built for the Sarvam Year-End Hackathon (Beta Testers track), December 2026.
 
 ## Where it stands
 
 Early work. The hackathon began with a different idea, a talking radio station, and this repo still holds that first slice.
 
 - Works on a phone: type what you feel like hearing, and the app answers aloud, finds real songs and plays them.
-- Next: lyrics that move with the song, and spoken meanings for each line. Neither is built yet.
-- A recorded voice request has worked. Live calls are waiting on a working microphone.
+- Next: writing and voicing a dedication, a link anyone can open without the app, and songs sent to you. None is built yet.
+- A recorded voice request has worked. Live speech is waiting on a working microphone.
 
 The code still uses the project's first working name in its package names.
 
@@ -19,10 +20,10 @@ The code still uses the project's first working name in its package names.
 
 | Moment | Model | |
 |---|---|---|
-| You ask for a song | Saaras v4 turns speech into text and says which language it was | Built |
+| You say it instead of typing | Saaras v4 turns speech into text and says which language it was | Built |
 | Finding the music | Sarvam-105B works out what to search for, then picks only from songs YouTube Music really has | Built |
-| The voice | Bulbul v4 Flash in Hindi and English, Bulbul v3 in nine more Indian languages | Built |
-| What a line means | Sarvam-105B explains the line, and Bulbul says it with its feeling | Planned |
+| Writing the dedication | Sarvam-105B turns a messy note into a short dedication in the listener's language | Planned |
+| Performing it | Bulbul speaks once, before the song and never over it. The app already speaks with v4 Flash and v3 | Planned |
 
 Every Sarvam call goes through a spending limit, and the app stops at an estimated ₹100 a day.
 
@@ -50,7 +51,7 @@ Lessons about playback and design come from Daylight, the author's own private m
 the hackathon, with help from Claude. The YouTube Music search adapter and the build setup are adapted from Daylight, and
 the two fonts were copied over; the Sarvam client and the screens are new.
 
-Bol is not affiliated with YouTube or Google.
+Farmaish is not affiliated with YouTube or Google.
 
 ## Licence
 
