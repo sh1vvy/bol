@@ -78,7 +78,7 @@ fun StationScreen(
         Text(air.station, color = Muted, fontFamily = Figtree, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
       }
       Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) { Words(air) }
-      air.track?.let { NowPlaying(it.title, it.artist, it.artwork, air.playing, onToggle, onNext) }
+      air.track?.let { NowPlaying(it.title, it.artist, air.playing, onToggle, onNext) }
       air.problem?.let { Text(it, color = Amber, fontFamily = Figtree, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp)) }
       Languages(air.host, onLanguage)
       AskBar(onAsk)
@@ -92,8 +92,8 @@ fun StationScreen(
 private fun Words(air: Air) {
   val words = when {
     air.phase == Phase.LISTENING -> "Go ahead, you're on the line"
-    air.phase == Phase.THINKING -> air.asked?.let { "“$it”" } ?: "One second…"
     air.saying != null -> air.saying
+    air.phase == Phase.THINKING -> air.asked?.let { "“$it”" } ?: "One second…"
     air.phase == Phase.OFF -> "What do you feel like hearing?"
     else -> null
   }
@@ -109,10 +109,9 @@ private fun Words(air: Air) {
 }
 
 @Composable
-private fun NowPlaying(title: String, artist: String, artwork: String?, playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
+private fun NowPlaying(title: String, artist: String, playing: Boolean, onToggle: () -> Unit, onNext: () -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically) {
-    AsyncImage(artwork, null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
-    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+    Column(Modifier.weight(1f).padding(end = 14.dp)) {
       Text(title, color = Ink, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
       Text(artist, color = Muted, fontFamily = Figtree, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
@@ -205,5 +204,12 @@ fun KeyScreen(onKey: (String) -> Unit) {
     Text("A radio station that listens back. It runs on your own Sarvam API key, kept on this phone.",
       color = Muted, fontFamily = Figtree, fontSize = 17.sp, lineHeight = 25.sp, modifier = Modifier.padding(top = 8.dp, bottom = 28.dp))
     Field(key, { key = it }, "Sarvam API key", ImeAction.Done, secret = true) { if (key.isNotBlank()) onKey(key) }
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val scale = pressScale(pressed)
+    Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(52.dp).graphicsLayer { scaleX = scale; scaleY = scale; alpha = if (key.isBlank()) .4f else 1f }
+      .clip(CircleShape).background(Amber).clickable(touch, null, enabled = key.isNotBlank()) { onKey(key) }, Alignment.Center) {
+      Text("Start listening", color = Night, fontFamily = Figtree, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
   }
 }

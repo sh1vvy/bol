@@ -8,9 +8,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.sh1vvy.tarang.radio.Host
@@ -53,8 +52,8 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
   val state = _state.asStateFlow()
 
   val music: ExoPlayer = ExoPlayer.Builder(context)
-    .setMediaSourceFactory(DefaultMediaSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(context, DefaultHttpDataSource.Factory())) { spec ->
-      if (spec.uri.scheme == SONG) spec.withUri(Uri.parse(catalogue.stream(spec.uri.schemeSpecificPart).url)) else spec
+    .setMediaSourceFactory(DefaultMediaSourceFactory(DataSource.Factory {
+      SongSource(DefaultHttpDataSource.Factory().setUserAgent(YouTubeMusic.AGENT).createDataSource(), catalogue, (context as TarangApp)::note)
     }))
     .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
     .setHandleAudioBecomingNoisy(true)
@@ -73,6 +72,8 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
   private var more: Job? = null
   private var link: Job? = null
   @Volatile private var lineOpen = false
+  /** Moving past a song that won't play, which shouldn't cut the host off as a listener's skip does. */
+  private var passing = false
 
   init {
     music.addListener(object : Player.Listener {
@@ -86,14 +87,20 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
         played += now.track
         _state.update { it.copy(track = now.track) }
         // A skip calls off whatever was about to be said about the song skipped to.
-        if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) hush()
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !passing) hush()
         if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) introduceNext()
         if (music.mediaItemCount - music.currentMediaItemIndex <= 2) extend()
       }
 
       override fun onPlayerError(error: PlaybackException) {
         music.currentMediaItem?.mediaId?.let(catalogue::forget)
-        if (music.hasNextMediaItem()) { music.seekToNextMediaItem(); music.prepare() }
+        (context as TarangApp).note("gave up on ${music.currentMediaItem?.mediaMetadata?.title}: ${error.cause?.message}")
+        if (music.hasNextMediaItem()) {
+          passing = true
+          music.seekToNextMediaItem()
+          passing = false
+          music.prepare()
+        }
         else _state.update { it.copy(problem = "This song wouldn't play") }
       }
     })
@@ -134,6 +141,9 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
 
   fun toggle() { if (music.isPlaying) music.pause() else { music.prepare(); music.play() } }
 
+  /** Debug builds only: jumps near the song's end, to check the host without waiting for it. */
+  fun skipToEnd() { if (left() != Long.MAX_VALUE) music.seekTo(music.duration - 30_000) }
+
   fun next() { if (music.hasNextMediaItem()) music.seekToNextMediaItem() }
 
   private suspend fun attempt(before: Phase, work: suspend () -> Unit) {
@@ -146,37 +156,43 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
     }
   }
 
+  /** The host answers as soon as they can, over whatever's playing; the songs follow when they're found. */
   private suspend fun produce(text: String) {
     _state.update { it.copy(phase = Phase.THINKING, asked = text, problem = null) }
     val host = state.value.host
-    val show = producer.plan(text, host, clock(), state.value.track, played)
-    val opener = clip(show.opener, host)
+    val playing = state.value.track
     more?.cancel()
     hush()
+    val reply = producer.reply(text, host, clock(), playing)
+    link = scope.launch { clip(reply.opener, host)?.let { say(reply.opener, it) } }
+    val songs = producer.songs(text, reply, host, clock(), playing, played)
     request = text
     segments.clear()
-    segments += show.segments
-    music.setMediaItems(show.segments.map { item(it.track) })
+    segments += songs
+    music.setMediaItems(songs.map { item(it.track) })
     music.prepare()
     music.play()
-    _state.update { it.copy(phase = Phase.ON, station = show.name) }
-    link = scope.launch {
-      opener?.let { say(show.opener, it) }
-      introduce()
-    }
+    _state.update { it.copy(phase = Phase.ON, station = reply.station) }
+    introduceNext()
   }
 
   /** Keeps the station going in the same spirit once it's down to its last songs. */
   private fun extend() {
     if (more?.isActive == true) return
     more = scope.launch {
-      runCatching { producer.plan("Keep going: $request", state.value.host, clock(), state.value.track, played + segments.map { it.track }) }
-        .onSuccess { show ->
-          segments += show.segments
-          music.addMediaItems(show.segments.map { item(it.track) })
-          if (link?.isActive != true) introduceNext()
-        }
-        .onFailure { if (it is CancellationException) throw it }
+      try {
+        val host = state.value.host
+        val text = "Keep going: $request"
+        val playing = state.value.track
+        val songs = producer.songs(text, producer.reply(text, host, clock(), playing), host, clock(), playing, played + segments.map { it.track })
+        segments += songs
+        music.addMediaItems(songs.map { item(it.track) })
+        if (link?.isActive != true) introduceNext()
+      } catch (cancelled: CancellationException) {
+        throw cancelled
+      } catch (error: Exception) {
+        (context as TarangApp).note("couldn't extend: $error")
+      }
     }
   }
 
@@ -214,6 +230,7 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
 
   private suspend fun say(line: String, clip: File) {
     if (load(clip) == null) return
+    (context as TarangApp).note("host at ${music.currentPosition / 1000}s, ${left() / 1000}s left: $line")
     try {
       _state.update { it.copy(saying = line) }
       fade(DUCKED)
@@ -262,14 +279,13 @@ class OnAir(private val context: Context, private val sarvam: Sarvam, private va
     }
   }
 
-  private fun item(track: Track) = MediaItem.Builder().setMediaId(track.id).setUri(Uri.fromParts(SONG, track.id, null))
+  private fun item(track: Track) = MediaItem.Builder().setMediaId(track.id).setUri(Uri.fromParts(SongSource.SCHEME, track.id, null))
     .setMediaMetadata(MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist).setArtworkUri(track.artwork?.let(Uri::parse)).build())
     .build()
 
   private fun clock() = LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEEE, h:mm a", Locale.ENGLISH))
 
   private companion object {
-    const val SONG = "song"
     const val DUCKED = .22f
     /** How much of a line runs on over the next song's opening. */
     const val OVER_INTRO_MS = 2_500L

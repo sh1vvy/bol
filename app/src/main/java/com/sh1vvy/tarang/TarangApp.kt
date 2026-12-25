@@ -16,14 +16,17 @@ class TarangApp : Application() {
 
   val air by lazy {
     val music = YouTubeMusic()
-    val sarvam = Sarvam({ key }, ledger())
-    OnAir(this, sarvam, music, Producer(sarvam, music))
+    val sarvam = Sarvam({ key }, ledger(), log = ::note)
+    OnAir(this, sarvam, music, Producer(sarvam, music, ::note))
   }
 
   private fun ledger(): Ledger {
     val today = "spent-${LocalDate.now()}"
     return Ledger(prefs.getFloat(today, 0f).toDouble(), DAILY_RUPEES) { prefs.edit().putFloat(today, it.toFloat()).apply() }
   }
+
+  /** What the station is doing, in the debug build's log. */
+  fun note(line: String) { if (BuildConfig.DEBUG) android.util.Log.d("Tarang", line) }
 
   private companion object {
     /** Keeps one runaway day from eating the hackathon's credits. */

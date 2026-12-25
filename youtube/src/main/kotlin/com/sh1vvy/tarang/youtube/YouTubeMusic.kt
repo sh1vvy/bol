@@ -54,7 +54,7 @@ class YouTubeMusic {
   fun forget(id: String) { streams.remove(id) }
 
   companion object {
-    private const val AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
+    const val AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36"
     private var started = false
 
     internal fun videoId(url: String): String? =

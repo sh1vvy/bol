@@ -21,7 +21,12 @@ data class Heard(val text: String, val language: String?)
 class SarvamError(val status: Int, message: String) : IOException(message)
 
 /** The Sarvam APIs Tarang uses. Every call is priced into [ledger] and refused past its limit. */
-class Sarvam(private val key: () -> String, private val ledger: Ledger, private val base: String = "https://api.sarvam.ai") {
+class Sarvam(
+  private val key: () -> String,
+  private val ledger: Ledger,
+  private val base: String = "https://api.sarvam.ai",
+  private val log: (String) -> Unit = {},
+) {
   private val client =
     OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
 
@@ -31,7 +36,7 @@ class Sarvam(private val key: () -> String, private val ledger: Ledger, private 
     val answer = post("/v2/chat/completions", json(buildJsonObject {
       put("model", "sarvam-105b")
       put("reasoning_effort", "low")
-      put("temperature", 0.8)
+      put("temperature", 0.6)
       put("max_tokens", 4096)
       putJsonArray("messages") {
         addJsonObject { put("role", "system"); put("content", system) }
@@ -44,6 +49,8 @@ class Sarvam(private val key: () -> String, private val ledger: Ledger, private 
     }))
     val usage = answer["usage"] as? JsonObject
     ledger.add(usage.count("prompt_tokens") * Prices.CHAT_IN + usage.count("completion_tokens") * Prices.CHAT_OUT)
+    val thought = (usage?.get("completion_tokens_details") as? JsonObject).count("reasoning_tokens")
+    log("$name: ${usage.count("prompt_tokens")} in, ${usage.count("completion_tokens")} out, $thought of them reasoning")
     val choice = (answer["choices"] as? JsonArray)?.firstOrNull()?.jsonObject
     if (choice?.get("finish_reason")?.jsonPrimitive?.contentOrNull == "length") throw IOException("Sarvam's answer was cut off")
     val content = (choice?.get("message") as? JsonObject)?.get("content")?.jsonPrimitive?.contentOrNull

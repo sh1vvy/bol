@@ -10,10 +10,10 @@ Built for the Sarvam Year-End Hackathon (Beta Testers track), December 2026. Ear
 | Moment | Model |
 |---|---|
 | You call in | Saaras v4 hears any of its languages, code-mixed speech included, and says which one it was |
-| Programming the station | Sarvam-105B reads the call, the hour and what has played, then picks songs and writes the host's lines |
+| Programming the station | Sarvam-105B reads the call, the hour and what has played, answers the listener, says what to search for, then programmes the show from songs YouTube Music really has |
 | The host | Bulbul v4 Flash in Hindi and English, Bulbul v3 in nine more Indian languages |
 
-Credits are spent carefully: one written answer covers about six songs, a line is voiced only when its song is about to
+Credits are spent carefully: two short written answers cover about eight songs, a line is voiced only when its song is about to
 play, every voiced line is kept on the phone, and the app stops at ₹100 a day of estimated spend.
 
 ## Setup
@@ -36,8 +36,8 @@ Tests: `./gradlew test`. With `LIVE=1`, the YouTube test also looks up and resol
 
 ## Where it stands
 
-The first slice is written: call in or type, get a station, hear it introduced. It has not yet been run end to end with
-a live Sarvam key.
+The first slice works on a phone: type a request, get a station, hear the host open it. Calling in by voice is written but
+not yet tested.
 
 ## What came before
 
