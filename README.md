@@ -1,20 +1,30 @@
-# Tarang
+# Bol
 
-A radio station that listens back. Hold the button, say what you feel like hearing in your own language, and a host
-answers you on air, picks the songs and introduces them.
+A music player that tells you what the song is saying. Tap a line you don't understand and the music dips while a voice
+tells you what it means, in your language, with the feeling of that line.
 
-Built for the Sarvam Year-End Hackathon (Beta Testers track), December 2026. Early work: see "Where it stands".
+"Bol" means both "lyrics" and "speak". Built for the Sarvam Year-End Hackathon (Beta Testers track), December 2026.
+
+## Where it stands
+
+Early work. The hackathon began with a different idea, a talking radio station, and this repo still holds that first slice.
+
+- Works on a phone: type what you feel like hearing, and the app answers aloud, finds real songs and plays them.
+- Next: lyrics that move with the song, and spoken meanings for each line. Neither is built yet.
+- A recorded voice request has worked. Live calls are waiting on a working microphone.
+
+The code still uses the project's first working name in its package names.
 
 ## How it uses Sarvam
 
-| Moment | Model |
-|---|---|
-| You call in | Saaras v4 hears any of its languages, code-mixed speech included, and says which one it was |
-| Programming the station | Sarvam-105B reads the call, the hour and what has played, answers the listener, says what to search for, then programmes the show from songs YouTube Music really has |
-| The host | Bulbul v4 Flash in Hindi and English, Bulbul v3 in nine more Indian languages |
+| Moment | Model | |
+|---|---|---|
+| You ask for a song | Saaras v4 turns speech into text and says which language it was | Built |
+| Finding the music | Sarvam-105B works out what to search for, then picks only from songs YouTube Music really has | Built |
+| The voice | Bulbul v4 Flash in Hindi and English, Bulbul v3 in nine more Indian languages | Built |
+| What a line means | Sarvam-105B explains the line, and Bulbul says it with its feeling | Planned |
 
-Credits are spent carefully: two short written answers cover about eight songs, a line is voiced only when its song is about to
-play, every voiced line is kept on the phone, and the app stops at ₹100 a day of estimated spend.
+Every Sarvam call goes through a spending limit, and the app stops at an estimated ₹100 a day.
 
 ## Setup
 
@@ -30,24 +40,19 @@ Tests: `./gradlew test`. With `LIVE=1`, the YouTube test also looks up and resol
 ## Layout
 
 - `sarvam/`: the Sarvam client and its spending limit
-- `youtube/`: song search and audio streams from YouTube Music, through NewPipeExtractor
-- `radio/`: turns a request into a show
+- `youtube/`: song search and audio streams, through NewPipeExtractor
+- `radio/`: turns a request into a set of songs
 - `app/`: the Android app
-
-## Where it stands
-
-The first slice works on a phone: type a request, get a station, hear the host open it. Calling in by voice is written but
-not yet tested.
 
 ## What came before
 
-The idea, and lessons about radio hosts, playback and design, come from Daylight, the author's own private music app.
-This repo was put together during the hackathon, with help from Claude. The YouTube Music adapter and the build setup
-are adapted from Daylight, and the two fonts were copied over; the Sarvam client, the station and the screens are new.
+Lessons about playback and design come from Daylight, the author's own private music app. This repo was put together during
+the hackathon, with help from Claude. The YouTube Music search adapter and the build setup are adapted from Daylight, and
+the two fonts were copied over; the Sarvam client and the screens are new.
 
-Tarang is not affiliated with YouTube or Google.
+Bol is not affiliated with YouTube or Google.
 
 ## Licence
 
-GPL-3.0, as NewPipeExtractor requires. Figtree and Bricolage Grotesque are under the SIL Open Font License; their
-notices are in `app/src/main/assets/credits`.
+GPL-3.0, as NewPipeExtractor requires. Figtree and Bricolage Grotesque are under the SIL Open Font License; their notices
+are in `app/src/main/assets/credits`.

@@ -1,6 +1,6 @@
-# Tarang
+# Bol
 
-A voice-first radio app for the Sarvam Year-End Hackathon (Beta Testers track). Closes 12 AM IST, 30 Dec 2026.
+A music player that tells you what a song is saying, for the Sarvam Year-End Hackathon (Beta Testers track). Closes 12 AM IST, 30 Dec 2026.
 
 - This repo is public. Never commit keys, or code from the private Daylight repo without Shivvy's say-so.
 - Sarvam is the heart: hearing, programming and speaking all go through it. Every call goes through `Ledger`.
